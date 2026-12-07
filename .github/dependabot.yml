@@ -56,11 +56,11 @@ updates:
           - ">= 26, < 29"
       - dependency-name: "maven"
         versions:
-          # Dependabot matches 3.9-eclipse-temurin-26 as 3.9.26
+          # Dependabot matches 3.10.2-eclipse-temurin-26 as 3.10.2.26
           # Update this when the Maven image version changes
-          - ">= 3.9.26, < 3.10"
-          - ">= 3.10.26, < 3.11"
-          - ">= 3.11, < 4"
+          - ">= 3.10.2.26, < 3.10.3"
+          - ">= 3.10.3.26, < 3.10.4"
+          - ">= 3.11.0.26, < 3.11.1"
     groups:
       docker-minor:
         patterns:
