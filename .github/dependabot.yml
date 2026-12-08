@@ -60,7 +60,7 @@ updates:
           # Update this when the Maven image version changes
           - ">= 3.10.2.26, < 3.10.3"
           - ">= 3.10.3.26, < 3.10.4"
-          - ">= 3.11.0.26, < 3.11.1"
+          - ">= 3.11.0.26, < 4"
     groups:
       docker-minor:
         patterns:
