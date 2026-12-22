@@ -2,11 +2,13 @@ package de.fsr.mariokart_backend.notification.service.admin;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -16,9 +18,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.InjectMocks;
@@ -56,6 +61,11 @@ class AdminNotificationCreateServiceTest {
 
     @InjectMocks
     private AdminNotificationCreateService service;
+
+    @BeforeEach
+    void acceptNotifications() throws Exception {
+        lenient().when(notificationSendService.sendNotification(any(), anyString())).thenReturn(201);
+    }
 
     @Test
     void sendNotificationToAllSendsToEachSubscription() throws Exception {
@@ -117,6 +127,36 @@ class AdminNotificationCreateServiceTest {
 
         verify(subscriptionRepository).delete(gone);
         verify(subscriptionRepository, never()).delete(working);
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = { 400, 403, 413, 429, 500 })
+    void sendNotificationToAllFailsWhenThePushServiceRejectsEverything(int status) throws Exception {
+        PushSubscription rejected = subscription(1L, 1L);
+
+        when(subscriptionRepository.findAll()).thenReturn(List.of(rejected));
+        when(objectMapper.writeValueAsString(anyMap())).thenReturn("payload");
+        when(notificationSendService.sendNotification(rejected, "payload")).thenReturn(status);
+
+        assertThatThrownBy(() -> service.sendNotificationToAll(new NotificationRequestDTO("Title", "Body")))
+                .isInstanceOf(NotificationNotSentException.class)
+                .hasMessageContaining("status " + status);
+        verify(subscriptionRepository, never()).delete(rejected);
+    }
+
+    @Test
+    void sendNotificationToAllSucceedsWhenOnlySomeAreRejected() throws Exception {
+        PushSubscription rejected = subscription(1L, 1L);
+        PushSubscription working = subscription(2L, 2L);
+
+        when(subscriptionRepository.findAll()).thenReturn(List.of(rejected, working));
+        when(objectMapper.writeValueAsString(anyMap())).thenReturn("payload");
+        when(notificationSendService.sendNotification(rejected, "payload")).thenReturn(403);
+
+        service.sendNotificationToAll(new NotificationRequestDTO("Title", "Body"));
+
+        verify(notificationSendService).sendNotification(working, "payload");
+        verify(subscriptionRepository, never()).delete(rejected);
     }
 
     @Test

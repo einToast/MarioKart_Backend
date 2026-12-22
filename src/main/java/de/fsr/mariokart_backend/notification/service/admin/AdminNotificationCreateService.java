@@ -120,20 +120,22 @@ public class AdminNotificationCreateService {
         }
 
         int delivered = 0;
-        Throwable lastError = null;
+        String lastError = null;
         for (int i = 0; i < subscriptions.size(); i++) {
             PushSubscription subscription = subscriptions.get(i);
             try {
                 int statusCode = statusCodes.get(i).get();
                 if (NotificationSendService.isSubscriptionGone(statusCode)) {
                     subscriptionRepository.delete(subscription);
-                } else {
+                } else if (NotificationSendService.isDelivered(statusCode)) {
                     delivered++;
+                } else {
+                    lastError = "push service responded with status " + statusCode;
+                    log.warn("Could not send notification to subscription {}: {}", subscription.getId(), lastError);
                 }
             } catch (ExecutionException e) {
-                log.warn("Could not send notification to subscription {}: {}", subscription.getId(),
-                        e.getCause().getMessage());
-                lastError = e.getCause();
+                lastError = String.valueOf(e.getCause().getMessage());
+                log.warn("Could not send notification to subscription {}: {}", subscription.getId(), lastError);
             } catch (InterruptedException _) {
                 Thread.currentThread().interrupt();
                 throw new NotificationNotSentException("Could not send notification: interrupted");
@@ -141,7 +143,7 @@ public class AdminNotificationCreateService {
         }
 
         if (lastError != null && delivered == 0) {
-            throw new NotificationNotSentException("Could not send notification: " + lastError.getMessage());
+            throw new NotificationNotSentException("Could not send notification: " + lastError);
         }
     }
 }

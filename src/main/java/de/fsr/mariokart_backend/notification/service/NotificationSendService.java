@@ -51,6 +51,10 @@ public class NotificationSendService {
         return httpClient.send(request.build(), HttpResponse.BodyHandlers.discarding()).statusCode();
     }
 
+    public static boolean isDelivered(int statusCode) {
+        return statusCode >= 200 && statusCode < 300;
+    }
+
     public static boolean isSubscriptionGone(int statusCode) {
         return statusCode == 404 || statusCode == 410;
     }

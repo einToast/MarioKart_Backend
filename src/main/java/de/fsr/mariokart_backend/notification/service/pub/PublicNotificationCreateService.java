@@ -64,5 +64,9 @@ public class PublicNotificationCreateService {
         if (NotificationSendService.isSubscriptionGone(statusCode)) {
             throw new NotificationNotSentException("Could not send notification: subscription is gone");
         }
+        if (!NotificationSendService.isDelivered(statusCode)) {
+            throw new NotificationNotSentException(
+                    "Could not send notification: push service responded with status " + statusCode);
+        }
     }
 }
