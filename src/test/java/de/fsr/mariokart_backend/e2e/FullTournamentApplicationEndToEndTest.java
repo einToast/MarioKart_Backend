@@ -36,7 +36,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.RequestBuilder;
 import org.springframework.test.web.servlet.ResultActions;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 
 import de.fsr.mariokart_backend.e2e.testsupport.AbstractEndToEndApiSmokeTest;
 import de.fsr.mariokart_backend.notification.model.PushSubscription;
