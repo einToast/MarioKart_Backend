@@ -1,21 +1,28 @@
 package de.fsr.mariokart_backend.notification.service;
 
-import java.security.GeneralSecurityException;
-import java.security.Security;
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 
-import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import com.interaso.webpush.VapidKeys;
+import com.interaso.webpush.WebPush;
+
 import de.fsr.mariokart_backend.notification.model.PushSubscription;
 import jakarta.annotation.PostConstruct;
-import nl.martijndwars.webpush.Notification;
-import nl.martijndwars.webpush.PushService;
 
 @Service
 public class NotificationSendService {
 
-    private PushService pushService;
+    private final HttpClient httpClient = HttpClient.newHttpClient();
+
+    private WebPush webPush;
 
     @Value("${vapid.public.key}")
     private String publicKey;
@@ -23,34 +30,43 @@ public class NotificationSendService {
     @Value("${vapid.private.key}")
     private String privateKey;
 
-    public NotificationSendService() {
-
-        if (Security.getProvider(BouncyCastleProvider.PROVIDER_NAME) == null) {
-            Security.addProvider(new BouncyCastleProvider());
-        }
-    }
-
     @PostConstruct
-    public void init() throws GeneralSecurityException {
-        String contactEmail = System.getenv("VAPID_CONTACT_EMAIL");
-        if (contactEmail == null || contactEmail.isEmpty()) {
-            contactEmail = "mailto:example@yourdomain.org"; // Fallback
-        }
-        this.pushService = new PushService(publicKey, privateKey, contactEmail);
+    public void init() {
+        this.webPush = new WebPush(
+                toVapidSubject(System.getenv("VAPID_CONTACT_EMAIL")),
+                VapidKeys.fromUncompressedBytes(publicKey, privateKey));
     }
 
-    public int sendNotification(PushSubscription subscription, String payload) throws Exception {
-        Notification notification = new Notification(
-                subscription.getEndpoint(),
-                subscription.getP256dh(),
-                subscription.getAuth(),
-                payload);
+    public int sendNotification(PushSubscription subscription, String payload)
+            throws IOException, InterruptedException {
+        byte[] body = webPush.getBody(
+                payload.getBytes(StandardCharsets.UTF_8),
+                decodeKey(subscription.getP256dh()),
+                decodeKey(subscription.getAuth()));
 
-        return pushService.send(notification).getStatusLine().getStatusCode();
+        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(subscription.getEndpoint()))
+                .POST(HttpRequest.BodyPublishers.ofByteArray(body));
+        webPush.getHeaders(subscription.getEndpoint(), null, null, null).forEach(request::header);
+
+        return httpClient.send(request.build(), HttpResponse.BodyHandlers.discarding()).statusCode();
     }
 
     public static boolean isSubscriptionGone(int statusCode) {
         return statusCode == 404 || statusCode == 410;
+    }
+
+    static String toVapidSubject(String contact) {
+        if (contact == null || contact.isBlank()) {
+            return "mailto:example@yourdomain.org";
+        }
+        if (contact.startsWith("mailto:") || contact.startsWith("https://")) {
+            return contact;
+        }
+        return "mailto:" + contact;
+    }
+
+    private static byte[] decodeKey(String key) {
+        return Base64.getUrlDecoder().decode(key.replace('+', '-').replace('/', '_'));
     }
 
 }

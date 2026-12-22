@@ -115,21 +115,11 @@
 			<version>3.0.9</version>
 			<scope>test</scope>
 		</dependency>
-        <dependency>
-            <groupId>nl.martijndwars</groupId>
-            <artifactId>web-push</artifactId>
-            <version>5.1.1</version>
-        </dependency>
-        <dependency>
-            <groupId>org.bouncycastle</groupId>
-            <artifactId>bcprov-jdk18on</artifactId>
-            <version>1.87</version>
-        </dependency>
-        <dependency>
-            <groupId>org.bitbucket.b_c</groupId>
-            <artifactId>jose4j</artifactId>
-            <version>0.9.7</version>
-        </dependency>
+		<dependency>
+			<groupId>com.interaso</groupId>
+			<artifactId>webpush</artifactId>
+			<version>1.3.0</version>
+		</dependency>
 		<dependency>
 			<groupId>com.github.ben-manes.caffeine</groupId>
 			<artifactId>caffeine</artifactId>
