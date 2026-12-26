@@ -1,15 +1,7 @@
 package de.fsr.mariokart_backend.exception;
 
+import lombok.experimental.StandardException;
+
+@StandardException
 public class NotificationNotSentException extends Exception {
-    public NotificationNotSentException() {
-        super();
-    }
-
-    public NotificationNotSentException(String message) {
-        super(message);
-    }
-
-    public NotificationNotSentException(Throwable cause) {
-        super(cause);
-    }
 }

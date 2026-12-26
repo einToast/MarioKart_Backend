@@ -5,6 +5,10 @@ import java.util.Map;
 import java.util.function.UnaryOperator;
 import java.util.regex.Pattern;
 
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
+
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class Translations {
 
     public static final int MAX_LANGUAGES = 10;
@@ -12,9 +16,6 @@ public final class Translations {
     private static final Pattern LANGUAGE_CODE = Pattern.compile("[a-z]{2,3}(-[A-Za-z0-9]{2,8})?");
 
     public static final String DEFAULT_LANGUAGE = "de";
-
-    private Translations() {
-    }
 
     public static boolean isLanguageCode(String language) {
         return language != null && LANGUAGE_CODE.matcher(language).matches();

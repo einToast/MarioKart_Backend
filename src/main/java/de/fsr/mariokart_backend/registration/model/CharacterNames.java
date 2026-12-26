@@ -4,6 +4,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
+
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class CharacterNames {
 
     public static final List<String> ALL = List.of(
@@ -67,7 +71,4 @@ public final class CharacterNames {
             "Morton-Koopa-Jr", "Morton",
             "Roy-Koopa", "Roy",
             "Wendy-O.-Koopa", "Wendy");
-
-    private CharacterNames() {
-    }
 }
