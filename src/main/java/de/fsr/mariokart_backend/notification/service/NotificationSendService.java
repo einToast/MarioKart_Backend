@@ -7,6 +7,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.regex.Pattern;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -20,7 +21,15 @@ import jakarta.annotation.PostConstruct;
 @Service
 public class NotificationSendService {
 
-    private final HttpClient httpClient = HttpClient.newHttpClient();
+    private static final Pattern PUSH_SERVICE_ENDPOINT = Pattern.compile("https://(?:"
+            + "fcm\\.googleapis\\.com"
+            + "|jmt17\\.google\\.com"
+            + "|(?:[a-z0-9-]+\\.)+push\\.services\\.mozilla\\.com"
+            + "|(?:[a-z0-9-]+\\.)+push\\.apple\\.com"
+            + "|(?:[a-z0-9-]+\\.)+notify\\.windows\\.com"
+            + ")/\\S*");
+
+    private final HttpClient httpClient;
 
     private WebPush webPush;
 
@@ -29,6 +38,14 @@ public class NotificationSendService {
 
     @Value("${vapid.private.key}")
     private String privateKey;
+
+    public NotificationSendService() {
+        this(HttpClient.newHttpClient());
+    }
+
+    NotificationSendService(HttpClient httpClient) {
+        this.httpClient = httpClient;
+    }
 
     @PostConstruct
     public void init() {
@@ -39,14 +56,19 @@ public class NotificationSendService {
 
     public int sendNotification(PushSubscription subscription, String payload)
             throws IOException, InterruptedException {
+        String endpoint = subscription.getEndpoint();
+        if (endpoint == null || !PUSH_SERVICE_ENDPOINT.matcher(endpoint).matches()) {
+            throw new IllegalArgumentException("Unsupported push service");
+        }
+
         byte[] body = webPush.getBody(
                 payload.getBytes(StandardCharsets.UTF_8),
                 decodeKey(subscription.getP256dh()),
                 decodeKey(subscription.getAuth()));
 
-        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(subscription.getEndpoint()))
+        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(endpoint))
                 .POST(HttpRequest.BodyPublishers.ofByteArray(body));
-        webPush.getHeaders(subscription.getEndpoint(), null, null, null).forEach(request::header);
+        webPush.getHeaders(endpoint, null, null, null).forEach(request::header);
 
         return httpClient.send(request.build(), HttpResponse.BodyHandlers.discarding()).statusCode();
     }
