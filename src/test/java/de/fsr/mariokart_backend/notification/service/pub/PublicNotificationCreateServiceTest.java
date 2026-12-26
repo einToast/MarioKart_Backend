@@ -173,6 +173,20 @@ class PublicNotificationCreateServiceTest {
                 .hasMessageContaining("Could not send notification");
     }
 
+    @Test
+    void sendTestNotificationKeepsTheInterruptFlag() throws Exception {
+        PushSubscription subscription = subscription(1L, 1L);
+
+        when(objectMapper.writeValueAsString(anyMap())).thenReturn("payload");
+        doThrow(new InterruptedException())
+                .when(notificationSendService)
+                .sendNotification(subscription, "payload");
+
+        assertThatThrownBy(() -> service.sendTestNotification(subscription))
+                .isInstanceOf(NotificationNotSentException.class);
+        assertThat(Thread.interrupted()).isTrue();
+    }
+
     private static PushSubscription subscription(Long id, Long teamId) {
         PushSubscription subscription = new PushSubscription();
         subscription.setId(id);
