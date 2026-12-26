@@ -64,7 +64,8 @@ class ApplicationSecurityIntegrationTest {
     @Test
     void adminEndpointRequiresAuthentication() throws Exception {
         mockMvc.perform(get("/admin/schedule/rounds"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().string("Unauthorized"));
     }
 
     @Test
@@ -159,7 +160,8 @@ class ApplicationSecurityIntegrationTest {
         mockMvc.perform(post("/public/user/logout")
                         .cookie(csrfCookie)
                         .header(CSRF_HEADER_NAME, "not-the-token"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isForbidden())
+                .andExpect(content().string("Forbidden"));
     }
 
     @Test
