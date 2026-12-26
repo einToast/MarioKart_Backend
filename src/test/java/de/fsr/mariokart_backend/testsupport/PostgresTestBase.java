@@ -6,7 +6,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 public abstract class PostgresTestBase {
 
@@ -17,12 +17,12 @@ public abstract class PostgresTestBase {
     private static final boolean FORCE_H2 = Boolean.parseBoolean(System.getProperty(FORCE_H2_PROPERTY, "false"));
     private static final String H2_FALLBACK_DB = "pg_fallback_" + UUID.randomUUID().toString().replace("-", "");
 
-    private static final PostgreSQLContainer<?> POSTGRES;
+    private static final PostgreSQLContainer POSTGRES;
     private static final boolean POSTGRES_AVAILABLE;
     private static final RuntimeException POSTGRES_STARTUP_EXCEPTION;
 
     static {
-        PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine");
+        PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:16-alpine");
         boolean available = false;
         RuntimeException startupException = null;
 

@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -12,9 +14,12 @@ import static org.mockito.Mockito.when;
 import java.util.List;
 import java.util.Map;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -52,6 +57,11 @@ class PublicNotificationCreateServiceTest {
     @InjectMocks
     private PublicNotificationCreateService service;
 
+    @BeforeEach
+    void acceptNotifications() throws Exception {
+        lenient().when(notificationSendService.sendNotification(any(), anyString())).thenReturn(201);
+    }
+
     @Test
     void saveSubscriptionPersistsAndSendsTestNotification() throws Exception {
         PushSubscriptionInputDTO input = new PushSubscriptionInputDTO("https://example.test/1", "p256dh", "auth", 4L, null);
@@ -76,6 +86,21 @@ class PublicNotificationCreateServiceTest {
         doThrow(new IllegalArgumentException("Invalid point encoding"))
                 .when(notificationSendService)
                 .sendNotification(incoming, "payload");
+
+        assertThatThrownBy(() -> service.saveSubscription(input))
+                .isInstanceOf(NotificationNotSentException.class);
+        verify(subscriptionRepository, never()).save(any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = { 400, 403, 410, 500 })
+    void saveSubscriptionDoesNotStoreRejectedSubscriptions(int status) throws Exception {
+        PushSubscriptionInputDTO input = new PushSubscriptionInputDTO("https://example.test/1", "p256dh", "auth", 4L, null);
+        PushSubscription incoming = subscription(null, 4L);
+
+        when(notificationInputDTOService.pushSubscriptionInputDTOToPushSubscription(input)).thenReturn(incoming);
+        when(objectMapper.writeValueAsString(anyMap())).thenReturn("payload");
+        when(notificationSendService.sendNotification(incoming, "payload")).thenReturn(status);
 
         assertThatThrownBy(() -> service.saveSubscription(input))
                 .isInstanceOf(NotificationNotSentException.class);
@@ -146,6 +171,20 @@ class PublicNotificationCreateServiceTest {
         assertThatThrownBy(() -> service.sendTestNotification(subscription))
                 .isInstanceOf(NotificationNotSentException.class)
                 .hasMessageContaining("Could not send notification");
+    }
+
+    @Test
+    void sendTestNotificationKeepsTheInterruptFlag() throws Exception {
+        PushSubscription subscription = subscription(1L, 1L);
+
+        when(objectMapper.writeValueAsString(anyMap())).thenReturn("payload");
+        doThrow(new InterruptedException())
+                .when(notificationSendService)
+                .sendNotification(subscription, "payload");
+
+        assertThatThrownBy(() -> service.sendTestNotification(subscription))
+                .isInstanceOf(NotificationNotSentException.class);
+        assertThat(Thread.interrupted()).isTrue();
     }
 
     private static PushSubscription subscription(Long id, Long teamId) {

@@ -95,6 +95,41 @@ public class AdminNotificationCreateService {
         if (subscriptions.isEmpty()) {
             return;
         }
+        List<Future<Integer>> statusCodes = sendAll(subscriptions, toPayloads(subscriptions, notificationOf));
+
+        int delivered = 0;
+        String lastError = null;
+        for (int i = 0; i < subscriptions.size(); i++) {
+            PushSubscription subscription = subscriptions.get(i);
+            String error = null;
+            try {
+                int statusCode = statusCodes.get(i).get();
+                if (NotificationSendService.isSubscriptionGone(statusCode)) {
+                    subscriptionRepository.delete(subscription);
+                } else if (NotificationSendService.isDelivered(statusCode)) {
+                    delivered++;
+                } else {
+                    error = "push service responded with status " + statusCode;
+                }
+            } catch (ExecutionException e) {
+                error = String.valueOf(e.getCause().getMessage());
+            } catch (InterruptedException _) {
+                Thread.currentThread().interrupt();
+                throw new NotificationNotSentException("Could not send notification: interrupted");
+            }
+            if (error != null) {
+                log.warn("Could not send notification to subscription {}: {}", subscription.getId(), error);
+                lastError = error;
+            }
+        }
+
+        if (lastError != null && delivered == 0) {
+            throw new NotificationNotSentException("Could not send notification: " + lastError);
+        }
+    }
+
+    private List<String> toPayloads(List<PushSubscription> subscriptions,
+            Function<PushSubscription, LocalizedNotification> notificationOf) throws NotificationNotSentException {
         Map<LocalizedNotification, Map<String, String>> payloads = new HashMap<>();
         List<String> payloadPerSubscription = new ArrayList<>();
         for (PushSubscription subscription : subscriptions) {
@@ -108,40 +143,19 @@ public class AdminNotificationCreateService {
             }
             payloadPerSubscription.add(payload);
         }
+        return payloadPerSubscription;
+    }
 
+    private List<Future<Integer>> sendAll(List<PushSubscription> subscriptions, List<String> payloads) {
         List<Future<Integer>> statusCodes = new ArrayList<>();
         try (ExecutorService executor = Executors
                 .newFixedThreadPool(Math.min(MAX_PARALLEL_SENDS, subscriptions.size()))) {
             for (int i = 0; i < subscriptions.size(); i++) {
                 PushSubscription subscription = subscriptions.get(i);
-                String payload = payloadPerSubscription.get(i);
+                String payload = payloads.get(i);
                 statusCodes.add(executor.submit(() -> notificationSendService.sendNotification(subscription, payload)));
             }
         }
-
-        int delivered = 0;
-        Throwable lastError = null;
-        for (int i = 0; i < subscriptions.size(); i++) {
-            PushSubscription subscription = subscriptions.get(i);
-            try {
-                int statusCode = statusCodes.get(i).get();
-                if (NotificationSendService.isSubscriptionGone(statusCode)) {
-                    subscriptionRepository.delete(subscription);
-                } else {
-                    delivered++;
-                }
-            } catch (ExecutionException e) {
-                log.warn("Could not send notification to subscription {}: {}", subscription.getId(),
-                        e.getCause().getMessage());
-                lastError = e.getCause();
-            } catch (InterruptedException _) {
-                Thread.currentThread().interrupt();
-                throw new NotificationNotSentException("Could not send notification: interrupted");
-            }
-        }
-
-        if (lastError != null && delivered == 0) {
-            throw new NotificationNotSentException("Could not send notification: " + lastError.getMessage());
-        }
+        return statusCodes;
     }
 }

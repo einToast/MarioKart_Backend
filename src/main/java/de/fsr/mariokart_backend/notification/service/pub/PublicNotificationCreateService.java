@@ -58,11 +58,18 @@ public class PublicNotificationCreateService {
                                 "open", notificationTextService.text("notification.action.open", language),
                                 "close", notificationTextService.text("notification.action.close", language))));
             statusCode = notificationSendService.sendNotification(subscription, payload);
+        } catch (InterruptedException _) {
+            Thread.currentThread().interrupt();
+            throw new NotificationNotSentException("Could not send notification: interrupted");
         } catch (Exception e) {
             throw new NotificationNotSentException("Could not send notification: " + e.getMessage());
         }
         if (NotificationSendService.isSubscriptionGone(statusCode)) {
             throw new NotificationNotSentException("Could not send notification: subscription is gone");
+        }
+        if (!NotificationSendService.isDelivered(statusCode)) {
+            throw new NotificationNotSentException(
+                    "Could not send notification: push service responded with status " + statusCode);
         }
     }
 }

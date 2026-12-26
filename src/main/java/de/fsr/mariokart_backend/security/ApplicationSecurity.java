@@ -67,13 +67,13 @@ public class ApplicationSecurity {
                 .sessionManagement(
                         sessionManagement -> sessionManagement.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(exceptionHandling -> exceptionHandling
-                        .authenticationEntryPoint((_, response, e) -> {
+                        .authenticationEntryPoint((_, response, _) -> {
                             response.setStatus(HttpStatus.UNAUTHORIZED.value());
-                            response.getWriter().write("Unauthorized: " + e.getMessage());
+                            response.getWriter().write("Unauthorized");
                         })
-                        .accessDeniedHandler((_, response, e) -> {
+                        .accessDeniedHandler((_, response, _) -> {
                             response.setStatus(HttpStatus.FORBIDDEN.value());
-                            response.getWriter().write("Forbidden: " + e.getMessage());
+                            response.getWriter().write("Forbidden");
                         }));
 
         http.addFilterBefore(jwtTokenFilter, UsernamePasswordAuthenticationFilter.class);

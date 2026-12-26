@@ -1,6 +1,6 @@
 package de.fsr.mariokart_backend.testsupport;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import de.fsr.mariokart_backend.security.JwtTokenFilter;
 import org.springframework.cache.CacheManager;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;

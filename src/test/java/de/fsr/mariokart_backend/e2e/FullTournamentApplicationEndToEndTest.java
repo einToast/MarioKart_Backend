@@ -18,6 +18,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -36,7 +38,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.RequestBuilder;
 import org.springframework.test.web.servlet.ResultActions;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 
 import de.fsr.mariokart_backend.e2e.testsupport.AbstractEndToEndApiSmokeTest;
 import de.fsr.mariokart_backend.notification.model.PushSubscription;
@@ -629,8 +631,11 @@ class FullTournamentApplicationEndToEndTest extends AbstractEndToEndApiSmokeTest
         }
 
         private long minutesOf(JsonNode timedNode) {
-                return Duration.between(LocalDateTime.parse(timedNode.path("startTime").asText()),
-                                LocalDateTime.parse(timedNode.path("endTime").asText())).toMinutes();
+                return Duration.between(utcTimeOf(timedNode, "startTime"), utcTimeOf(timedNode, "endTime")).toMinutes();
+        }
+
+        private OffsetDateTime utcTimeOf(JsonNode timedNode, String field) {
+                return LocalDateTime.parse(timedNode.path(field).asText()).atOffset(ZoneOffset.UTC);
         }
 
         private JsonNode getOverview() throws Exception {
