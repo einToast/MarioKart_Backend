@@ -7,7 +7,6 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
-import java.util.regex.Pattern;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -21,15 +20,7 @@ import jakarta.annotation.PostConstruct;
 @Service
 public class NotificationSendService {
 
-    private static final Pattern PUSH_SERVICE_ENDPOINT = Pattern.compile("https://(?:"
-            + "fcm\\.googleapis\\.com"
-            + "|jmt17\\.google\\.com"
-            + "|(?:[a-z0-9-]+\\.)+push\\.services\\.mozilla\\.com"
-            + "|(?:[a-z0-9-]+\\.)+push\\.apple\\.com"
-            + "|(?:[a-z0-9-]+\\.)+notify\\.windows\\.com"
-            + ")/\\S*");
-
-    private final HttpClient httpClient;
+    private HttpClient httpClient;
 
     private WebPush webPush;
 
@@ -39,16 +30,9 @@ public class NotificationSendService {
     @Value("${vapid.private.key}")
     private String privateKey;
 
-    public NotificationSendService() {
-        this(HttpClient.newHttpClient());
-    }
-
-    NotificationSendService(HttpClient httpClient) {
-        this.httpClient = httpClient;
-    }
-
     @PostConstruct
     public void init() {
+        this.httpClient = HttpClient.newHttpClient();
         this.webPush = new WebPush(
                 toVapidSubject(System.getenv("VAPID_CONTACT_EMAIL")),
                 VapidKeys.fromUncompressedBytes(publicKey, privateKey));
@@ -57,7 +41,7 @@ public class NotificationSendService {
     public int sendNotification(PushSubscription subscription, String payload)
             throws IOException, InterruptedException {
         String endpoint = subscription.getEndpoint();
-        if (endpoint == null || !PUSH_SERVICE_ENDPOINT.matcher(endpoint).matches()) {
+        if (!PushServices.contains(endpoint)) {
             throw new IllegalArgumentException("Unsupported push service");
         }
 

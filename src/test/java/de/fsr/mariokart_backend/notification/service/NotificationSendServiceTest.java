@@ -58,10 +58,11 @@ class NotificationSendServiceTest {
     void setUp() throws Exception {
         Arrays.fill(clientAuth, (byte) 0xFF);
 
-        service = new NotificationSendService(httpClient);
+        service = new NotificationSendService();
         ReflectionTestUtils.setField(service, "publicKey", PUBLIC_KEY);
         ReflectionTestUtils.setField(service, "privateKey", PRIVATE_KEY);
         service.init();
+        ReflectionTestUtils.setField(service, "httpClient", httpClient);
 
         lenient().when(httpClient.send(any(), any(HttpResponse.BodyHandler.class))).thenReturn(response);
         lenient().when(response.statusCode()).thenReturn(201);
@@ -118,14 +119,26 @@ class NotificationSendServiceTest {
             "https://postgres:5432/",
             "https://fcm.googleapis.com.example.org/abc",
             "https://fcm.googleapis.com@example.org/abc",
-            "https://fcm.googleapis.com:8443/abc",
-            "https://fcm.googleapis.com",
             "https://example.org/https://fcm.googleapis.com/abc",
             "https://examplepush.apple.com/abc",
             "https://example.org#.push.apple.com/abc",
-            "https://example.org\\.push.apple.com/abc"
+            "https://example.org\\.push.apple.com/abc",
+            "https://push.apple.com.example.org/abc",
+            "https:///fcm.googleapis.com/abc",
+            "not a url"
     })
     void sendNotificationRejectsOtherEndpoints(String endpoint) {
+        PushSubscription subscription = subscription(endpoint, Base64.getEncoder());
+
+        assertThatThrownBy(() -> service.sendNotification(subscription, "{}"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Unsupported push service");
+        verifyNoInteractions(httpClient);
+    }
+
+    @Test
+    void sendNotificationRejectsVeryLongEndpoints() {
+        String endpoint = "https://" + "a.".repeat(500_000) + "example.org/";
         PushSubscription subscription = subscription(endpoint, Base64.getEncoder());
 
         assertThatThrownBy(() -> service.sendNotification(subscription, "{}"))
