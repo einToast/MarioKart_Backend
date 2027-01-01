@@ -1,15 +1,7 @@
 package de.fsr.mariokart_backend.exception;
 
+import lombok.experimental.StandardException;
+
+@StandardException
 public class SurveyKeyRequiredException extends Exception {
-    public SurveyKeyRequiredException() {
-        super();
-    }
-
-    public SurveyKeyRequiredException(String message) {
-        super(message);
-    }
-
-    public SurveyKeyRequiredException(Throwable cause) {
-        super(cause);
-    }
 }

@@ -6,6 +6,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.Base64;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -20,6 +21,9 @@ import jakarta.annotation.PostConstruct;
 @Service
 public class NotificationSendService {
 
+    private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(5);
+    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(10);
+
     private HttpClient httpClient;
 
     private WebPush webPush;
@@ -32,7 +36,10 @@ public class NotificationSendService {
 
     @PostConstruct
     public void init() {
-        this.httpClient = HttpClient.newHttpClient();
+        this.httpClient = HttpClient.newBuilder()
+                .connectTimeout(CONNECT_TIMEOUT)
+                .followRedirects(HttpClient.Redirect.NEVER)
+                .build();
         this.webPush = new WebPush(
                 toVapidSubject(System.getenv("VAPID_CONTACT_EMAIL")),
                 VapidKeys.fromUncompressedBytes(publicKey, privateKey));
@@ -51,6 +58,7 @@ public class NotificationSendService {
                 decodeKey(subscription.getAuth()));
 
         HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(endpoint))
+                .timeout(REQUEST_TIMEOUT)
                 .POST(HttpRequest.BodyPublishers.ofByteArray(body));
         webPush.getHeaders(endpoint, null, null, null).forEach(request::header);
 

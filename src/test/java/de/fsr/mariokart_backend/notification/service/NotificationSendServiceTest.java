@@ -101,7 +101,9 @@ class NotificationSendServiceTest {
 
     @ParameterizedTest
     @ValueSource(strings = {
-            "https://jmt17.google.com/fcm/send/abc",
+            "https://fcm.googleapis.com/fcm/send/abc",
+            "https://fcm.googleapis.com/wp/abc",
+            "https://fcm.googleapis.com/preprod/wp/abc",
             "https://updates.push.services.mozilla.com/wpush/v2/abc",
             "https://web.push.apple.com/QAbc-_",
             "https://wns2-par02p.notify.windows.com/w/?token=a%2bb%3d"
@@ -125,7 +127,15 @@ class NotificationSendServiceTest {
             "https://example.org\\.push.apple.com/abc",
             "https://push.apple.com.example.org/abc",
             "https:///fcm.googleapis.com/abc",
-            "not a url"
+            "https://localhost/abc",
+            "https://127.0.0.1/abc",
+            "https://[::1]/abc",
+            "https://fcm.googleapis.com:8443/abc",
+            "https://user@fcm.googleapis.com/abc",
+            "https://fcm.googleapis.com/abc#fragment",
+            "ftp://fcm.googleapis.com/abc",
+            "not a url",
+            ""
     })
     void sendNotificationRejectsOtherEndpoints(String endpoint) {
         PushSubscription subscription = subscription(endpoint, Base64.getEncoder());

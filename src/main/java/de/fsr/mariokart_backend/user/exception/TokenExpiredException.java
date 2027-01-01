@@ -1,11 +1,7 @@
 package de.fsr.mariokart_backend.user.exception;
 
-public class TokenExpiredException extends Exception {
-    public TokenExpiredException() {
-        super();
-    }
+import lombok.experimental.StandardException;
 
-    public TokenExpiredException(String message) {
-        super(message);
-    }
+@StandardException
+public class TokenExpiredException extends Exception {
 }

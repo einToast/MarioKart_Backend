@@ -1,15 +1,7 @@
 package de.fsr.mariokart_backend.exception;
 
+import lombok.experimental.StandardException;
+
+@StandardException
 public class RoundsAlreadyExistsException extends Exception {
-    public RoundsAlreadyExistsException() {
-        super();
-    }
-
-    public RoundsAlreadyExistsException(String message) {
-        super(message);
-    }
-
-    public RoundsAlreadyExistsException(Throwable cause) {
-        super(cause);
-    }
 }
